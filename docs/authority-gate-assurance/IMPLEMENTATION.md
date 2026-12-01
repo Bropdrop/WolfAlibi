@@ -241,5 +241,7 @@ regression and an unreconcilable post-commit fault that must remain ambiguous.
 The current execution environment refuses Unix-domain socket creation with
 `EPERM`. The inherited socket suite was attempted and remains blocked here;
 no tests were rewritten or skipped to turn that environment limitation into
-a pass. A supported-host replay is required. Exact candidate results and
-cross-repository checks belong in the separate qualification record.
+a pass. The final hosted Python 3.11 and 3.12 suites each passed all 330 tests,
+including socket and scripted terminal tests. This resolves the supported-host
+replay requirement for the synthetic suite, not the actual human/TPM ceremony.
+Exact source and cross-repository results are in QUALIFICATION.md.

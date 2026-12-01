@@ -57,3 +57,19 @@ capture, immutable storage or protection from the administrator.
 
 No unresolved blocker remained in the reviewer's focused probes after the
 repairs. That result does not claim exhaustive review or authorize release.
+
+## Repaired: inherited human-oracle version compatibility
+
+Hosted integration at WolfAlibi `3e945b89d69ca9a11db55d48bb7a0306c741e464`
+ran 324 tests and exposed 20 errors because the independent human-handoff
+counter oracle accepted only journal version 1. The new gate adds audit tables
+at version 2 while retaining the same counter/operations projection.
+
+Commit `55d7cbd65a6d5ad9b245d37d1f5376e9aac5789b` explicitly accepts those
+two versions and still rejects unknown versions and other application IDs.
+The observer retains direct read-only, query-only SQL and imports no Gate or
+audit interpretation. No Gate runtime code was changed by this repair.
+Six regression tests check both versions, unchanged database bytes, unknown
+versions, the application identity, interpretation independence and counter
+mismatch rejection. A separate AI reviewer reran all six and found no blocker.
+Final hosted results are recorded in QUALIFICATION.md.

@@ -1,6 +1,6 @@
 # Authority gate assurance — continuation checkpoint
 
-Updated: 2026-12-01. Status: IMPLEMENTED; FINAL_COMMITTED_QUALIFICATION_PENDING.
+Updated: 2026-12-01. Status: IMPLEMENTED_AND_QUALIFIED_FOR_BOUNDED_LAB_SCOPE.
 
 ## Owner's requested outcome
 
@@ -52,7 +52,7 @@ milestone. Existing research/publication branches remain immutable.
    human approval, independent administrative custody, hardware identity,
    whole-store rollback resistance and universal agent confinement remain open.
 
-## Work in progress
+## Completed milestone
 
 - [x] Implement native WolfAlibi diagnostic audit/readiness/export.
 - [x] Implement WolfTrap readiness and authority-trace review commands.
@@ -60,36 +60,61 @@ milestone. Existing research/publication branches remain immutable.
 - [x] Test real gate allow/deny/recovery and adverse audit controls.
 - [x] Test malformed/forged/missing evidence and diagnostic classification.
 - [x] Run cross-repository export/import against the actual local gate.
-- [x] Complete independent code review and fix findings.
-- [ ] Commit test results, limitations and next-step instructions; push branches.
-- [ ] Open draft review PRs without merging or releasing.
+- [x] Complete separate AI code review and fix findings; human review remains open.
+- [x] Preserve code, test evidence, limitations and continuation instructions in both branches.
+- [x] Open draft review PRs: WolfTrap #58 and WolfAlibi #53; neither merged nor released.
 
 ## How a new window resumes
 
 Fetch both branch heads. Read this file and the same path in WolfAlibi, then
 `CONTRACT.md`, implementation notes and the recorded qualification result.
-Check git status and source revisions before continuing. Do not infer completed
-work from this planning checkpoint; subsequent commits update the checklist.
+Check git status and source revisions before continuing. Read QUALIFICATION.md
+and NEXT.md, which preserve the completed checks and next implementation.
 Use the newest committed handoff and inspect uncommitted work before editing.
+
+Draft review links:
+
+- https://github.com/Bropdrop/WolfTrap/pull/58
+- https://github.com/Bropdrop/WolfAlibi/pull/53
+
+Qualified runtime source: WolfTrap `dc14b92bb18f40eb7750f1e099402d37438cc603`;
+WolfAlibi `55d7cbd65a6d5ad9b245d37d1f5376e9aac5789b`. Subsequent
+documentation/evidence checkpoints preserve those runtime bytes. Fetch the
+actual current branch heads; do not assume the last tested commit is HEAD.
 
 ## Next work after this bounded milestone
 
-Connect independently authenticated identity/host/application/network collectors;
-support real protected reads and data destinations; connect Wolftrax; measure
-coverage and sensor loss; independently qualify the actual human ceremony and
-custody boundaries. Reuse established sensors rather than claim that supplied
-normalized JSON proves an intrusion or authentic source identity.
+The next implementation is specified in NEXT.md: qualify exclusive mediation
+of one counter resource and preserve authenticated checkpoints outside the
+gate's writable state. Test direct-access prevention, rollback detection,
+witness loss and first evidenced authority/effect disagreement. Separate UIDs
+alone do not establish independent administrative custody.
 
-## Implementation checkpoint
+Then add protected reads and controlled sends, authenticated identity/host/
+application/network collectors and a Wolftrax consumer. Measure coverage and
+sensor loss. Independently qualify the actual human ceremony and new-source
+TPM/custody boundaries. Supplied JSON never proves authentic telemetry by itself.
 
-Native focused suite: 60 passed (39 inherited gate tests and 21 new assurance
-tests). Detector focused suite: 27 new tests passed; 54 related authority/trace
-tests, 25 scanner-boundary tests and two existing CLI tests also passed.
-Development cross-repository run passed 16 checks using the real local counter
-with fabricated upstream evidence. These are prepublication working-tree
-results; exact committed-source verification follows.
+## Final qualification checkpoint
+
+- WolfTrap: 408 local tests, zero failures/errors/skips. Both hosted
+  qualification workflows passed, including full 408-test regression runs.
+- WolfAlibi: 330 tests passed on each of Python 3.11 and 3.12 in hosted CI,
+  zero failures/errors/skips. Both synthetic CLI demonstrations passed.
+- Cross-repository: 16/16 checks passed using the actual local counter and
+  explicitly fabricated signed upstream test assertions. Both source trees
+  were clean and stable; source hashes and public evidence are retained.
+- Hosted integration found and repaired an inherited v1-only oracle check.
+  Supported versions 1/2 now preserve independent read-only SQL observation;
+  six regressions keep unknown versions and inconsistent state rejected.
+
+Read QUALIFICATION.md and QUALIFICATION.json for exact sources, CI links,
+counts, chronology and evidence paths. The local socket restriction was
+resolved for this qualification by successful hosted socket/terminal tests.
+Scripted terminal tests are not a real human approval ceremony.
 
 Read REVIEW.md for the repaired lost-commit-acknowledgement defect and the
-remaining audit-only suffix rollback limitation. Some inherited Unix-socket
-tests are blocked by this local execution environment; retain that distinction
-when reporting full-suite results.
+remaining audit-only suffix rollback limitation. Current protection covers
+one local counter effect. Live intrusion sensors, authenticated caller
+identity, protected reads/sends, external custody, actual human approval,
+new-source genuine TPM qualification and production release remain open.
