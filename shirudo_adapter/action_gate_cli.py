@@ -214,8 +214,8 @@ def _dispatch(gate, request: dict) -> dict:
         return {"status": "PREPARED", "action_challenge": gate.prepare(request["attestation_challenge"])}
     if operation == "execute":
         exact_keys(request, {"op", "request"}, "execute request")
-        exact_keys(request["request"], {"operation_id", "grant", "assessment"}, "execution body")
-        require_hex(request["request"]["operation_id"], 32, "operation ID")
+        # Native admission records a bounded attempt before rejecting malformed
+        # execution bodies. Frame/outer-dispatch failures remain transport-only.
         return gate.execute(request["request"])
     if operation == "status":
         exact_keys(request, {"op", "operation_id"}, "status request")
@@ -234,7 +234,7 @@ def _connection(gate, conn: socket.socket, timeout: float, exit_after_commit: bo
             if exit_after_commit and response.get("result") == "COMMITTED":
                 os._exit(EXIT_AFTER_COMMIT)
         except AdapterError as exc:
-            response = _denied(exc)
+            response = _ambiguous(exc.code) if exc.code == "OUTCOME_UNRESOLVED" else _denied(exc)
         except TimeoutError:
             response = _denied(AdapterError("FRAME_TIMEOUT", "Connection exceeded its time limit"))
         except OSError:
@@ -362,9 +362,11 @@ def request(path: Path, document: dict, *, timeout: float = DEFAULT_TIMEOUT) -> 
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = root.add_subparsers(dest="command", required=True)
-    for command in ("init", "serve", "request", "status", "revoke-grant", "revoke-policy"):
+    for command in ("init", "serve", "request", "status", "revoke-grant", "revoke-policy",
+                    "readiness", "audit-export", "audit-enroll"):
         p = commands.add_parser(command, allow_abbrev=False)
-        if command in ("init", "serve", "revoke-grant", "revoke-policy"):
+        if command in ("init", "serve", "revoke-grant", "revoke-policy",
+                       "readiness", "audit-export", "audit-enroll"):
             p.add_argument("--state", required=True)
         if command == "init":
             p.add_argument("--trust", required=True)
@@ -389,6 +391,9 @@ def parser() -> argparse.ArgumentParser:
             p.add_argument("--operation-id")
         if command == "revoke-grant":
             p.add_argument("--grant-id", required=True)
+        if command == "audit-export":
+            p.add_argument("--after-sequence", type=int, default=0)
+            p.add_argument("--limit", type=int, default=256)
     return root
 
 
@@ -424,13 +429,19 @@ def main(argv=None) -> int:
                     return 0
                 if args.command == "status":
                     result = {"status": "STATUS", "result": gate.status(args.operation_id)}
+                elif args.command == "readiness":
+                    result = gate.readiness()
+                elif args.command == "audit-export":
+                    result = gate.export_authority_trace(after_sequence=args.after_sequence, limit=args.limit)
+                elif args.command == "audit-enroll":
+                    result = gate.enroll_authority_audit()
                 elif args.command == "revoke-grant":
                     gate.revoke_grant(args.grant_id)
                     result = {"status": "REVOKED", "grant_id": args.grant_id}
                 else:
                     gate.revoke_policy()
                     result = {"status": "REVOKED", "scope": "POLICY"}
-            code = 0
+            code = 2 if result.get("status") == "BLOCKED" else 0
         sys.stdout.buffer.write(canonical_json(result) + b"\n")
         return code
     except AdapterError as exc:

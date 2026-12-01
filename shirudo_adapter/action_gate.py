@@ -16,6 +16,7 @@ import stat
 import time
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import quote
 
 from cryptography.hazmat.primitives import serialization
@@ -26,6 +27,7 @@ from .model import (AdapterError, MAX_POLICY_BYTES, MAX_RECORD_BYTES, bounded_in
                     read_bounded_file, require_hex, strict_json, validate_policy)
 from .receipt import sign_record, verify_receipt, verify_record
 from .runner import _arguments
+from . import authority_audit
 
 APPLICATION_ID = 0x57414731
 MAX_ACTION_REQUEST_BYTES = MAX_RECORD_BYTES + 16_384
@@ -297,6 +299,7 @@ class Gate:
             _write_new(path / "trust.json", canonical_json(trust))
             _write_new(path / "journal.sqlite3", b"")
             conn = sqlite3.connect(path / "journal.sqlite3", isolation_level=None)
+            conn.row_factory = sqlite3.Row
             try:
                 conn.execute("PRAGMA journal_mode=DELETE")
                 conn.execute("PRAGMA synchronous=FULL")
@@ -328,6 +331,11 @@ class Gate:
                     ("trust_sha256", digest(trust)), ("policy_sha256", digest(trust["policy"])),
                     ("policy_active", "1"), ("policy_generation", "1"),
                     ("last_clock", str(time.time_ns() // 1_000_000))])
+                authority_audit.initialize(conn, SimpleNamespace(
+                    _key=key, instance_id=instance_id, _trust=trust,
+                    _policy_sha=digest(trust["policy"])),
+                    int(conn.execute("SELECT value FROM metadata WHERE key='last_clock'").fetchone()[0]),
+                    legacy=False)
                 conn.commit()
             finally:
                 conn.close()
@@ -429,7 +437,7 @@ class Gate:
 
     def _check_database(self, conn):
         if (conn.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID or
-                conn.execute("PRAGMA user_version").fetchone()[0] != 1):
+                conn.execute("PRAGMA user_version").fetchone()[0] not in (1, 2)):
             fail("STATE_INVALID", "Unexpected gate database")
         metadata = dict(conn.execute("SELECT key,value FROM metadata"))
         expected = {"gate_instance_id": self.instance_id, "public_key": self._public_key,
@@ -469,6 +477,7 @@ class Gate:
                 bounded_int(row["revoked_at_ms"], 0, last, "grant revocation time")
             except AdapterError as exc:
                 raise AdapterError("STATE_INVALID", "Invalid grant revocation journal") from exc
+        authority_audit.check(conn, self, metadata, rows)
 
     def _begin(self, conn):
         conn.execute("BEGIN IMMEDIATE")
@@ -655,6 +664,7 @@ class Gate:
         attestation = self._attestation(record)
         with self._connection() as conn:
             now = self._begin(conn)
+            authority_audit.require_enrolled(conn, 3)
             self._active(conn)
             if conn.execute("SELECT 1 FROM operations WHERE attestation_id=? OR attestation_nonce=? OR attestation_sha256=?",
                             (attestation["challenge_id"], attestation["nonce"], digest(record))).fetchone():
@@ -683,7 +693,78 @@ class Gate:
         return action_record
 
     def execute(self, request):
-        request = _freeze(request)
+        # Admit one durable attempt before checking request authority. An
+        # invalid JSON object is recorded without storing the offending body.
+        # Transport framing failures never reach this method and are outside
+        # this local journal's capture boundary.
+        try:
+            request = _freeze(request)
+        except AdapterError as exc:
+            attempt = self._audit_attempt(None)
+            self._audit_denial(attempt, exc)
+            raise
+        attempt = self._audit_attempt(request)
+        try:
+            return self._execute(request, attempt)
+        except BaseException as exc:
+            # A failed commit acknowledgement can follow a successful commit.
+            # Inspect durable state before classifying this attempt as denied.
+            recovered = self._audit_denial(attempt, exc)
+            if recovered is not None:
+                return recovered
+            raise
+
+    def _audit_attempt(self, request):
+        attempt = authority_audit.context(request)
+        with self._connection() as conn:
+            now = self._begin(conn)
+            authority_audit.require_enrolled(conn, 3)
+            attempt["policy_generation"] = int(conn.execute(
+                "SELECT value FROM metadata WHERE key='policy_generation'").fetchone()[0])
+            authority_audit.append(conn, self, now, context=attempt, stage="ATTEMPT",
+                                   outcome="REQUESTED", reason="REQUEST_RECEIVED")
+            conn.commit()
+        return attempt
+
+    def _audit_denial(self, attempt, exc):
+        reason = exc.code if isinstance(exc, AdapterError) else "EXECUTION_INTERRUPTED"
+        no_effect_verified = False
+        try:
+            with self._connection() as conn:
+                conn.execute("BEGIN IMMEDIATE")
+                self._check_database(conn)
+                last = conn.execute("SELECT document FROM authority_audit_events WHERE attempt_id=? "
+                    "ORDER BY sequence DESC LIMIT 1", (attempt["attempt_id"],)).fetchone()
+                if last is None:
+                    fail("AUDIT_INVALID", "The retained attempt cannot be reconciled")
+                terminal = strict_json(last[0].encode(), authority_audit.MAX_EVENT_BYTES)["payload"]
+                if terminal["stage"] in {"EFFECT", "RECOVERY"}:
+                    row = self._row(conn, attempt["operation_id"])
+                    if row["status"] != "COMMITTED" or row["request_sha256"] != attempt["request_sha256"]:
+                        fail("AUDIT_INVALID", "The retained attempt outcome conflicts with its operation")
+                    return {"result": "ALREADY_COMMITTED", "receipt": self._decode_operation(row)["receipt"]}
+                if terminal["stage"] != "ATTEMPT":
+                    fail("AUDIT_INVALID", "The retained attempt has an unexpected terminal state")
+                # Required EFFECT and the counter share one commit, so a valid
+                # journal retaining only this ATTEMPT establishes no new effect
+                # for this attempt. An unrelated concurrent attempt may have
+                # committed the same logical operation; do not misattribute it.
+                no_effect_verified = True
+                now = self._tick(conn)
+                authority_audit.append(conn, self, now, context=attempt, stage="DECISION",
+                                       outcome="DENIED", reason=reason)
+                conn.commit()
+        except Exception as audit_exc:
+            code = audit_exc.code if isinstance(audit_exc, AdapterError) else "AUDIT_INTERNAL"
+            if not no_effect_verified:
+                raise AdapterError("OUTCOME_UNRESOLVED",
+                    "Execution outcome could not be reconciled; query the original operation (" + code + ")") from audit_exc
+            # The independently checked local journal established no new
+            # effect, but the denial itself may not have been retained.
+            if isinstance(exc, AdapterError):
+                exc.message += "; denial audit unavailable (" + code + ")"
+
+    def _execute(self, request, attempt):
         exact_keys(request, {"operation_id", "grant", "assessment"}, "execution request")
         operation_id = require_hex(request["operation_id"], 32, "operation")
         request_sha = digest(request)
@@ -694,6 +775,9 @@ class Gate:
             if row["status"] == "COMMITTED":
                 if row["request_sha256"] != request_sha or row["request"] != canonical_json(request).decode("ascii"):
                     fail("OPERATION_CONFLICT", "Completed operation received a different request")
+                authority_audit.append(conn, self, now, context=attempt, stage="RECOVERY",
+                    outcome="ALREADY_COMMITTED", reason="ORIGINAL_RECEIPT_RETURNED",
+                    effect=authority_audit.effect_for(operation["receipt"]))
                 conn.commit()
                 return {"result": "ALREADY_COMMITTED", "receipt": operation["receipt"]}
             action_record = operation["action_challenge"]
@@ -728,6 +812,10 @@ class Gate:
                          (canonical_json(request).decode("ascii"), request_sha, grant["grant_id"],
                           payload["grant_sha256"], payload["attestation_receipt_sha256"],
                           canonical_json(receipt).decode("ascii"), before, before + 1, operation_id))
+            authority_audit.append(conn, self, committed_at, context=attempt, stage="DECISION",
+                                   outcome="ALLOWED", reason="AUTHORITY_VALID")
+            authority_audit.append(conn, self, committed_at, context=attempt, stage="EFFECT",
+                outcome="COMMITTED", reason="COUNTER_INCREMENTED", effect=authority_audit.effect_for(receipt))
             final_now = self._tick(conn)
             self._active(conn, action, grant["grant_id"])
             self._execution_times(action, attestation, assessment, grant, final_now)
@@ -737,6 +825,45 @@ class Gate:
                 self._before_commit()
             conn.commit()
         return {"result": "COMMITTED", "receipt": receipt}
+
+    def enroll_authority_audit(self):
+        """Owner-local legacy enrollment; never invent earlier attempt history."""
+        with self._connection() as conn:
+            now = self._begin(conn)
+            if conn.execute("PRAGMA user_version").fetchone()[0] != 1:
+                fail("AUDIT_ALREADY_ENROLLED", "Audit enrollment already exists; retain its history")
+            authority_audit.initialize(conn, self, now, legacy=True)
+            conn.commit()
+        return self.readiness()
+
+    def readiness(self):
+        """Point-in-time local prerequisites, never a future grant or confinement claim."""
+        result = {"schema": "wolf.authority-gate.readiness.v1", "gate_instance_id": self.instance_id,
+                  "target_id": self._trust["target_id"], "policy_sha256": self._policy_sha,
+                  "scope": "LAB_COUNTER_ONLY", "current_authorization": False,
+                  "caller_identity": "NOT_CAPTURED", "all_effect_paths": "NOT_ESTABLISHED",
+                  "independent_custody": "NOT_ESTABLISHED", "production": "BLOCKED",
+                  "status": "BLOCKED", "reason_code": "STATE_UNAVAILABLE"}
+        try:
+            with self._connection() as conn:
+                now = self._begin(conn)
+                authority_audit.require_enrolled(conn, 3)
+                self._active(conn)
+                count = conn.execute("SELECT COUNT(*) FROM authority_audit_events").fetchone()[0]
+                result.update(status="READY_FOR_LAB_REQUEST", reason_code="LOCAL_PREREQUISITES_PASSED",
+                              observed_at_ms=now, remaining_audit_events=authority_audit.MAX_EVENTS - count)
+                conn.commit()
+        except AdapterError as exc:
+            result.update(status="BLOCKED", reason_code=exc.code)
+        return result
+
+    def export_authority_trace(self, *, after_sequence=0, limit=authority_audit.MAX_EXPORT_EVENTS):
+        """Owner-local, bounded historical export with a signed local checkpoint."""
+        with self._connection() as conn:
+            self._begin(conn)
+            result = authority_audit.export(conn, self, after_sequence=after_sequence, limit=limit)
+            conn.commit()
+        return result
 
     def status(self, operation_id=None):
         if operation_id is not None:

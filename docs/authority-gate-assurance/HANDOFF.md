@@ -1,6 +1,6 @@
 # Authority gate assurance — continuation checkpoint
 
-Updated: 2026-12-01. Status: IMPLEMENTATION_IN_PROGRESS.
+Updated: 2026-12-01. Status: IMPLEMENTED; FINAL_COMMITTED_QUALIFICATION_PENDING.
 
 ## Owner's requested outcome
 
@@ -54,13 +54,13 @@ milestone. Existing research/publication branches remain immutable.
 
 ## Work in progress
 
-- [ ] Implement native WolfAlibi diagnostic audit/readiness/export.
-- [ ] Implement WolfTrap readiness and authority-trace review commands.
-- [ ] Publish the exact shared event contracts and supported diagnostics.
-- [ ] Test real gate allow/deny/recovery and adverse audit controls.
-- [ ] Test malformed/forged/missing evidence and diagnostic classification.
-- [ ] Run cross-repository export/import against the actual local gate.
-- [ ] Complete independent code review and fix findings.
+- [x] Implement native WolfAlibi diagnostic audit/readiness/export.
+- [x] Implement WolfTrap readiness and authority-trace review commands.
+- [x] Publish the exact shared event contracts and supported diagnostics.
+- [x] Test real gate allow/deny/recovery and adverse audit controls.
+- [x] Test malformed/forged/missing evidence and diagnostic classification.
+- [x] Run cross-repository export/import against the actual local gate.
+- [x] Complete independent code review and fix findings.
 - [ ] Commit test results, limitations and next-step instructions; push branches.
 - [ ] Open draft review PRs without merging or releasing.
 
@@ -79,3 +79,17 @@ support real protected reads and data destinations; connect Wolftrax; measure
 coverage and sensor loss; independently qualify the actual human ceremony and
 custody boundaries. Reuse established sensors rather than claim that supplied
 normalized JSON proves an intrusion or authentic source identity.
+
+## Implementation checkpoint
+
+Native focused suite: 60 passed (39 inherited gate tests and 21 new assurance
+tests). Detector focused suite: 27 new tests passed; 54 related authority/trace
+tests, 25 scanner-boundary tests and two existing CLI tests also passed.
+Development cross-repository run passed 16 checks using the real local counter
+with fabricated upstream evidence. These are prepublication working-tree
+results; exact committed-source verification follows.
+
+Read REVIEW.md for the repaired lost-commit-acknowledgement defect and the
+remaining audit-only suffix rollback limitation. Some inherited Unix-socket
+tests are blocked by this local execution environment; retain that distinction
+when reporting full-suite results.
