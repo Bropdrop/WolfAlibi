@@ -1,0 +1,294 @@
+{
+  "schema": "wolf.authority-gate-assurance.qualification.v1",
+  "recorded_date": "2026-12-01",
+  "status": "PASS_BOUNDED_LOCAL_AND_HOSTED",
+  "wolftrap": {
+    "source_commit": "dc14b92bb18f40eb7750f1e099402d37438cc603",
+    "source_tree": "46533a576554ebccd5a20f1dd4d8f8730280247e",
+    "local_tests": {
+      "run": 408,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "workflows": [
+      {
+        "run_id": 46710322641,
+        "name": "WolfTrap Stage 5.3 offline prompt qualification",
+        "url": "https://github.com/Bropdrop/WolfTrap/actions/runs/46710322641",
+        "conclusion": "success",
+        "jobs": [
+          {
+            "job_id": 142867697772,
+            "name": "Qualify all stages and Stage 5.3 evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://github.com/Bropdrop/WolfTrap/actions/runs/46710322641/job/142867697772",
+            "steps": [
+              {
+                "name": "Set up job",
+                "conclusion": "success"
+              },
+              {
+                "name": "Check out exact source without persisted credentials",
+                "conclusion": "success"
+              },
+              {
+                "name": "Set up Python 3.12",
+                "conclusion": "success"
+              },
+              {
+                "name": "Install exact optional YAML parser for preceding stages",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run full WolfTrap regression suite",
+                "conclusion": "success"
+              },
+              {
+                "name": "Assert conditional prompt fixture and verify saved evidence",
+                "conclusion": "success"
+              },
+              {
+                "name": "Preserve Stage 5.1 challenge and 128-case Stage 5 detection",
+                "conclusion": "success"
+              },
+              {
+                "name": "Screen the declared Stage 5.3 evidence files",
+                "conclusion": "success"
+              },
+              {
+                "name": "Retain only the screened offline evidence files",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Set up Python 3.12",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Check out exact source without persisted credentials",
+                "conclusion": "success"
+              },
+              {
+                "name": "Complete job",
+                "conclusion": "success"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "run_id": 46710322644,
+        "name": "WolfTrap independent public qualification",
+        "url": "https://github.com/Bropdrop/WolfTrap/actions/runs/46710322644",
+        "conclusion": "success",
+        "jobs": [
+          {
+            "job_id": 142867698254,
+            "name": "Replay the exact public source offline",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://github.com/Bropdrop/WolfTrap/actions/runs/46710322644/job/142867698254",
+            "steps": [
+              {
+                "name": "Set up job",
+                "conclusion": "success"
+              },
+              {
+                "name": "Check out the exact public candidate without persisted credentials",
+                "conclusion": "success"
+              },
+              {
+                "name": "Select Python 3.12",
+                "conclusion": "success"
+              },
+              {
+                "name": "Verify the approved dependency lock bytes",
+                "conclusion": "success"
+              },
+              {
+                "name": "Install the reviewed wheel without importing candidate modules",
+                "conclusion": "success"
+              },
+              {
+                "name": "Screen source, replay and screen the declared evidence with networking isolated",
+                "conclusion": "success"
+              },
+              {
+                "name": "Retain the screened qualification index and vehicle evidence",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Select Python 3.12",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Check out the exact public candidate without persisted credentials",
+                "conclusion": "success"
+              },
+              {
+                "name": "Complete job",
+                "conclusion": "success"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "wolfalibi": {
+    "source_commit": "55d7cbd65a6d5ad9b245d37d1f5376e9aac5789b",
+    "source_tree": "1e3c9124fab0582fcb19532dc94f1756d3b35e7c",
+    "hosted_checkout": {
+      "sha": "3b90b5b5052e88328e74a0dadaaa2ad2f22e7fb6",
+      "tree": "1e3c9124fab0582fcb19532dc94f1756d3b35e7c",
+      "parents": [
+        "c27556440b348fd8584fda4deaeacca0edb93004",
+        "55d7cbd65a6d5ad9b245d37d1f5376e9aac5789b"
+      ]
+    },
+    "checkout_tree_matches_source": true,
+    "workflow": {
+      "run_id": 46711224522,
+      "url": "https://github.com/Bropdrop/WolfAlibi/actions/runs/46711224522",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "job_id": 142870923550,
+          "name": "synthetic-verification (3.11)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/Bropdrop/WolfAlibi/actions/runs/46711224522/job/142870923550",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install adapter",
+              "conclusion": "success"
+            },
+            {
+              "name": "Unit and hostile subprocess cases",
+              "conclusion": "success"
+            },
+            {
+              "name": "Synthetic CLI demonstration",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ],
+          "tests": {
+            "run": 330,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "job_id": 142870924239,
+          "name": "synthetic-verification (3.12)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/Bropdrop/WolfAlibi/actions/runs/46711224522/job/142870924239",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install adapter",
+              "conclusion": "success"
+            },
+            {
+              "name": "Unit and hostile subprocess cases",
+              "conclusion": "success"
+            },
+            {
+              "name": "Synthetic CLI demonstration",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ],
+          "tests": {
+            "run": 330,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        }
+      ]
+    }
+  },
+  "cross_repository": {
+    "status": "PASS_BOUNDED_LOCAL",
+    "checks_passed": 16,
+    "source_working_trees_clean": true,
+    "evidence_directory": "evidence/cross-repository",
+    "actual_effect": "LOCAL_SQLITE_COUNTER",
+    "upstream_authority": "FABRICATED_SIGNED_TEST_ASSERTIONS",
+    "canonical_repository": "Bropdrop/WolfTrap",
+    "evidence_url": "https://github.com/Bropdrop/WolfTrap/tree/research/authority-gate-assurance-v1/docs/authority-gate-assurance/evidence/cross-repository"
+  },
+  "initial_hosted_failure": {
+    "repository": "Bropdrop/WolfAlibi",
+    "source_commit": "3e945b89d69ca9a11db55d48bb7a0306c741e464",
+    "run_id": 46710326254,
+    "url": "https://github.com/Bropdrop/WolfAlibi/actions/runs/46710326254",
+    "tests_run_per_job": 324,
+    "errors_per_job": 20,
+    "reason": "Independent human-handoff oracle accepted only journal version 1.",
+    "resolution_commit": "55d7cbd65a6d5ad9b245d37d1f5376e9aac5789b",
+    "resolution": "Whitelist supported action journal versions 1 and 2 while retaining direct read-only SQL and rejection of unknown versions; six added regressions."
+  },
+  "qualification_limits": {
+    "real_human_ceremony": "NOT_RUN",
+    "genuine_tpm_new_source": "NOT_RUN",
+    "independent_administrative_custody": "NOT_ESTABLISHED",
+    "host_network_sensors": "NOT_IMPLEMENTED_BY_THIS_MILESTONE",
+    "read_send_adapters": "NOT_IMPLEMENTED_BY_THIS_MILESTONE",
+    "universal_mediation": "NOT_ESTABLISHED",
+    "wolftrap_import_authenticity": "UNVERIFIED_IMPORT",
+    "production": "BLOCKED",
+    "independent_human_review": "NOT_RUN"
+  },
+  "later_checkpoint_policy": "A documentation-and-evidence-only descendant preserves these qualified runtime bytes. Inspect the diff and source hashes; do not transfer this result to later code changes."
+}
