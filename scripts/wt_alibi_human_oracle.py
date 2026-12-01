@@ -3,6 +3,9 @@
 
 This program also runs as a fixed guest-side command under the trusted lab
 administrator. It reads only the selected journal and exports public fields.
+Action journal versions 1 and 2 share the projected counter/operation tables;
+version 2 adds the authority audit journal. This independent observer does not
+interpret that journal or assert gate readiness, audit integrity or authority.
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ import time
 SCHEMA = "wolfalibi.shirudo.counter-observation.v1"
 LIMIT = 128
 APPLICATION_ID = 0x57414731
+SUPPORTED_JOURNAL_VERSIONS = frozenset({1, 2})
 MAX_RECEIPT_BYTES = 16_384
 
 
@@ -32,7 +36,7 @@ def observe(journal):
         connection.execute("BEGIN")
         observed_at_ms = time.time_ns() // 1_000_000
         if (connection.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID or
-                connection.execute("PRAGMA user_version").fetchone()[0] != 1):
+                connection.execute("PRAGMA user_version").fetchone()[0] not in SUPPORTED_JOURNAL_VERSIONS):
             raise ValueError("Unexpected action gate journal schema")
         identity = dict(connection.execute(
             "SELECT key,value FROM metadata WHERE key IN ('gate_instance_id','policy_sha256','public_key')"))
