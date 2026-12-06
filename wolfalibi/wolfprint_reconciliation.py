@@ -96,6 +96,7 @@ class ReconciliationGate(WolfPrintGate):
                     consistent(r["policy"] == self.policy_id and r["operation"] == packet
                                and 0 < r["tip"][0] <= local[0], "receipt scope")
                     with self.store._transaction() as db:
+                        consistent(self._tip(db) == local, "native state changed before receipt delivery")
                         candidate = self._event(db, r["tip"][0])
                     consistent(r["proposal"] == hashed(dict(candidate=candidate,after=r["tip"])), "receipt content")
                     return {"outcome":"RECORDED", "receipt":receipt, **self._published(candidate, receipt)}
@@ -203,4 +204,6 @@ class ReconciliationGate(WolfPrintGate):
         consistent(r["policy"] == self.policy_id and r["proposal"] == hashed(proposal) and
                    r["tip"] == after and r["prior"] == c["prior"] and r["operation"] == c["operation"]
                    and r["prior_receipt"] == c["prior_receipt"], "terminal binding")
+        with self.store._transaction() as db:
+            consistent(self._tip(db) == after, "native state changed before terminal delivery")
         return {"outcome":r["outcome"], "tip":after, "receipt":receipt, **self._published(proposal["candidate"], receipt)}
