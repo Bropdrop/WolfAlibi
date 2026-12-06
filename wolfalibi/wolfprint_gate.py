@@ -108,6 +108,13 @@ class WolfPrintGate:
     def administer(self, route, order):
         return self._decide(route, "admin", order)
 
+    def challenge(self, route, grant, value):
+        """Issue a public request nonce. Issuance by itself grants no publication authority."""
+        require(route in SITES and isinstance(value, str) and len(value) <= 8, "challenge scope")
+        start = int(time.time())
+        return signed(self.signer, "challenge", dict(policy=self.policy_id, site=route, value=value,
+                      grant=hashed(grant), operation=secrets.token_hex(32), start=start, end=start+60))
+
     def publish(self, route, packet):
         return self._decide(route, "publish", packet)
 
@@ -150,7 +157,8 @@ class WolfPrintGate:
                 self._witness(route, "advance", before, after)
                 if kind == "publish":
                     final_time = int(time.time())
-                    if not effect["time"] <= final_time < item["grant"]["data"]["end"]:
+                    deadline = min(item["grant"]["data"]["end"], item["request"]["challenge"]["data"]["end"])
+                    if not effect["time"] <= final_time < deadline:
                         raise ContinuityError("clock or grant changed during witness advance")
             return {"outcome": "COMMITTED", "tip": after, "event": event}
         except (OSError, sqlite3.Error, RuntimeError) as exc:
@@ -197,6 +205,10 @@ class _Admission(_DurableTarget):
                 "inactive grant")
         require(request["grant"] == hashed(token) and request["value"] in grant["values"] and
                 grant["values"] == ["B", "H"], "operation scope")
+        issued = checked(self.gate.policy["resource"], "challenge", request["challenge"])
+        require((issued["policy"], issued["site"], issued["grant"], issued["value"], issued["operation"])
+                == (self.gate.policy_id, self.route, hashed(token), request["value"], request["operation"]),
+                "challenge binding")
         op = request["operation"]
         require(isinstance(op, str) and len(op) == 64 and len(bytes.fromhex(op)) == 32, "operation ID")
         require(not self._db.execute("SELECT 1 FROM decisions WHERE kind='used' AND subject=?",
@@ -208,7 +220,9 @@ class _Admission(_DurableTarget):
         g = packet["grant"]["data"]
         require(type(g["start"]) is int and type(g["end"]) is int and
                 g["start"] <= now < g["end"] <= g["start"] + 60, "expired")
-        return g["end"]
+        challenge = packet["request"]["challenge"]["data"]
+        require(challenge["start"] <= now < challenge["end"] == challenge["start"] + 60, "expired challenge")
+        return min(g["end"], challenge["end"])
 
     def _apply(self, action, packet, peer, now, deadline, head):
         req = packet["request"]
