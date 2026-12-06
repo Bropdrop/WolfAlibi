@@ -1,0 +1,11 @@
+# WolfPrint 003 · Witnessed native publication gate
+
+This research profile exposes `WolfPrintGate.publish`, `administer` and `recover`. It uses WolfAlibi’s native `_DurableTarget._access` peer, qualification and admission path inside the two-file signed `HistoryAuthority._transaction`. The protected effect is a committed publication row in one owner-operated journal. The process-binding check runs before the publication is staged. Both site endpoints serialize at this journal.
+
+Provision separate resource, owner, attestor, holder and witness keys out of band. Pin the enrolled Linux peer, run-specific policy and exact source/destination principals. The remote witness serializes signed compare-and-swap advances in its own database. The resource supplies a fresh random challenge for each read or advance, checks the signature and requires the exact expected native state hash. Enrollment is create-only. Recovery requires equality with the current witness state. Preserve original stores and keys after an uncertain outcome.
+
+The gate stages its transaction, obtains the witness's durable advance and then commits the protected row. A lost response or failure between commits can leave the witness ahead. The conservative outcome is BLOCKED until an independently authorized reconciliation. A remote revocation is effective at the native resource commit. During an undelivered notice the resource cannot distinguish a requested revocation from an unchanged authorization. Partitioned clients have no local publication power. Single-resource serialization and trustworthy non-rollback witness storage are assumptions.
+
+This API expects authenticated operator provisioning, an isolated launcher and a bounded transport. The VCE laboratory supplies its own loopback transport, two simultaneous measured workload endpoints and an independent verifier. A claimant with the enrolled identity can still select an undesirable authorized action. A dishonest attestor can misidentify a claimant under a copied credential. Administrative independence, independent writers under partition, hardware identity and production deployment remain unqualified.
+
+Run `python -m unittest -v test_wolfprint_gate test_education_admission test_history_authority` on Linux under a non-root account with the project's dependencies installed.
